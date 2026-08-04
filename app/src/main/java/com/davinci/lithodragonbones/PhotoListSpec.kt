@@ -32,8 +32,8 @@ object PhotoListSpec {
             recyclerBinder.insertItemAt(
                 i,
                 DragonBonesMount.create(context)
-                    // no model files bundled → renderer shows a plain GPU surface
-                    .armatureName(DragonBonesView.DEFAULT_ANIMATION)
+                    // DragonBoy armature from app bundles assets
+                    .armatureName("walk")
                     .build()
             )
         }
