@@ -2,6 +2,7 @@ package com.davinci.lithodragonbones
 
 import android.content.Context
 import android.util.Log
+import android.view.ViewGroup
 import com.dragonbones.DragonBonesModel
 import com.dragonbones.DragonBonesView
 import com.dragonbones.JniBridge
@@ -47,7 +48,13 @@ object DragonBonesMountSpec {
         } catch (e: Exception) {
             Log.e(TAG, "JniBridge init fail", e)
         }
-        return DragonBonesView(context)
+        return DragonBonesView(context).apply {
+            // Give the GL surface an explicit size so Litho doesn't measure it 0.
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                600
+            )
+        }
     }
 
     @JvmStatic

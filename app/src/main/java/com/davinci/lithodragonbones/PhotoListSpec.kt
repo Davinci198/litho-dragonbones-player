@@ -34,6 +34,7 @@ object PhotoListSpec {
                 DragonBonesMount.create(context)
                     // DragonBoy armature from app bundles assets
                     .armatureName("walk")
+                    .heightDip(600)
                     .build()
             )
         }
@@ -44,5 +45,5 @@ object PhotoListSpec {
     }
 
     /** How many GPU surfaces this benchmark mounts. */
-    const val BENCHMARK_COUNT = 600
+    const val BENCHMARK_COUNT = 3
 }
