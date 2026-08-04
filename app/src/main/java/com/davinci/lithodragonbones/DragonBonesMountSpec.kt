@@ -20,20 +20,20 @@ object DragonBonesMountSpec {
 
     @JvmStatic
     @OnCreateMountContent
-    fun createMountContent(c: android.content.Context): com.dragonbones.DragonBonesView {
+    fun createMountContent(context: android.content.Context): com.dragonbones.DragonBonesView {
         // Ensure native engine is loaded before any surface renders.
         try {
             JniBridge.init()
         } catch (t: Throwable) {
             // ignored: surface still renders clear color
         }
-        return com.dragonbones.DragonBonesView(c)
+        return com.dragonbones.DragonBonesView(context)
     }
 
     @JvmStatic
     @OnMount
     fun onMount(
-        c: android.content.Context,
+        context: android.content.Context,
         view: com.dragonbones.DragonBonesView,
         @Prop skeletonPath: String?,
         @Prop textureJsonPath: String?,
@@ -64,7 +64,7 @@ object DragonBonesMountSpec {
     @JvmStatic
     @OnUnmount
     fun onUnmount(
-        c: android.content.Context,
+        context: android.content.Context,
         view: com.dragonbones.DragonBonesView
     ) {
         // Release native surface / EGL resources.

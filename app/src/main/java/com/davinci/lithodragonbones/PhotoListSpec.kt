@@ -20,25 +20,27 @@ object PhotoListSpec {
     @JvmStatic
     @OnCreateLayout
     fun onCreateLayout(
-        c: ComponentContext,
+        context: ComponentContext,
         @Prop photos: Int
     ): Component {
         // Vertical recycle binder; Litho recycles the GL views offscreen.
         val recyclerBinder = RecyclerBinder.Builder()
-            .layoutInfo(LinearLayoutInfo(c, android.widget.LinearLayout.VERTICAL, false))
-            .build(c)
+            .layoutInfo(LinearLayoutInfo(context, android.widget.LinearLayout.VERTICAL, false))
+            .build(context)
 
         for (i in 0 until photos) {
             recyclerBinder.insertItemAt(
                 i,
-                DragonBonesMount.create(c)
-                    // best-effort: no bundled model, plain GPU surface is rendered
+                DragonBonesMount.create(context)
+                    // no model files bundled → renderer shows a plain GPU surface
                     .skeletonPath("")
+                    .textureJsonPath("")
+                    .textureImagePath("")
                     .build()
             )
         }
 
-        return Recycler.create(c)
+        return Recycler.create(context)
             .binder(recyclerBinder)
             .build()
     }
