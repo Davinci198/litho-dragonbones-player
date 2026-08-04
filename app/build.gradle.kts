@@ -54,18 +54,12 @@ dependencies {
     implementation("com.facebook.litho:litho-core:0.48.0")
     implementation("com.facebook.litho:litho-widget:0.48.0")
     implementation("com.facebook.soloader:soloader:0.10.5")
-    // Litho codegen (sections / layout specs) via KAPT.
-    // litho-processor is pre-patched with its ComponentsProcessor registered in
-    // META-INF/services so KAPT discovers it (the upstream jar ships that file
-    // as comment-only). Uses ServiceLoader discovery instead of KSP (Litho
-    // has no KSP provider) — see app/libs/litho-processor-patched.jar.
-    kapt(files("libs/litho-processor-patched.jar"))
-    // litho-processor's own transitive deps, pulled onto the KAPT processor path.
-    kapt("com.facebook.litho:litho-annotations:0.48.0")
-    kapt("com.squareup:javapoet:1.13.0")
-    kapt("com.google.guava:guava:27.0.1-android")
-    kapt("com.google.code.findbugs:jsr305:3.0.1")
-    kapt("androidx.annotation:annotation:1.0.0")
+    // Litho codegen (sections / layout specs) via KAPT annotation processing.
+    // The processor is forced explicitly via kapt.javacOptions (-processor);
+    // the upstream jar's META-INF/services file is comment-only so ServiceLoader
+    // discovery would otherwise skip it. Litho has no KSP provider, so KAPT is the
+    // correct (and only) codegen path here.
+    kapt("com.facebook.litho:litho-processor:0.48.0")
 
     // --- DragonBones prebuilt AAR (kept in app/libs/) : GPU native renders ---
     implementation(files("libs/dragonbones-release.aar"))
@@ -73,9 +67,13 @@ dependencies {
 
 kapt {
     correctErrorTypes = true
-    // Force Litho's ComponentsProcessor even though its jar ships without a
-    // ServiceLoader registration (the META-INF/services file is comment-only).
     arguments {
         arg("litho.useKsp", "false")
+    }
+    // Force the (correctly present) Litho ComponentsProcessor even though the
+    // jar does not register it in META-INF/services. This bypasses ServiceLoader
+    // so KAPT invokes it and generates all *Component / *Spec.create() code.
+    javacOptions {
+        option("-processor", "com.facebook.litho.specmodels.processor.ComponentsProcessor")
     }
 }
