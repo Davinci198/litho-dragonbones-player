@@ -44,6 +44,8 @@ object PhotoListSpec {
             .build()
     }
 
-    /** How many GPU surfaces this benchmark mounts. */
-    const val BENCHMARK_COUNT = 3
+    /** How many GPU surfaces this benchmark mounts. Single-instance: the AAR
+     * DragonBonesView allows only one active instance at a time (throws
+     * IllegalStateException if a second is created), so keep it at exactly 1. */
+    const val BENCHMARK_COUNT = 1
 }
