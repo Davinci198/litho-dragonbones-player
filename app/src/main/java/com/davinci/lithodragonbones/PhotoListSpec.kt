@@ -31,7 +31,7 @@ object PhotoListSpec {
         for (i in 0 until photos) {
             recyclerBinder.insertItemAt(
                 i,
-                DragonBonesMountSpec.create(c)
+                DragonBonesMount.create(c)
                     // best-effort: no bundled model, plain GPU surface is rendered
                     .skeletonPath("")
                     .build()

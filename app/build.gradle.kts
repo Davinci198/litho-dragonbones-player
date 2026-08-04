@@ -54,11 +54,13 @@ dependencies {
     implementation("com.facebook.litho:litho-core:0.48.0")
     implementation("com.facebook.litho:litho-widget:0.48.0")
     implementation("com.facebook.soloader:soloader:0.10.5")
+    // Litho specs carry @Nullsafe annotations; the processor needs the enum on
+    // the (processor) compile classpath to process @MountSpec/@LayoutSpec.
+    implementation("com.facebook.infer.annotation:infer-annotation:0.18.0")
     // Litho codegen (sections / layout specs) via KAPT annotation processing.
-    // The processor is forced explicitly via kapt.javacOptions (-processor);
-    // the upstream jar's META-INF/services file is comment-only so ServiceLoader
-    // discovery would otherwise skip it. Litho has no KSP provider, so KAPT is the
-    // correct (and only) codegen path here.
+    // KAPT discovers ComponentsProcessor via ServiceLoader (the jar registers it),
+    // so no KSP used and no litho.useKsp arg. Kapt block uses
+    // correctErrorTypes + includeCompileClasspath=false.
     kapt("com.facebook.litho:litho-processor:0.48.0")
 
     // --- DragonBones prebuilt AAR (kept in app/libs/) : GPU native renders ---
@@ -67,13 +69,5 @@ dependencies {
 
 kapt {
     correctErrorTypes = true
-    arguments {
-        arg("litho.useKsp", "false")
-    }
-    // Force the (correctly present) Litho ComponentsProcessor even though the
-    // jar does not register it in META-INF/services. This bypasses ServiceLoader
-    // so KAPT invokes it and generates all *Component / *Spec.create() code.
-    javacOptions {
-        option("-processor", "com.facebook.litho.specmodels.processor.ComponentsProcessor")
-    }
+    includeCompileClasspath = false
 }

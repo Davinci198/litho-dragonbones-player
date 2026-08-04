@@ -27,7 +27,7 @@ class MainActivity : AppCompatActivity() {
         // Litho background-laid-out Recycler.
         lithoView = LithoView.create(
             this,
-            PhotoListSpec.create(c)
+            PhotoList.create(c)
                 .photos(PhotoListSpec.BENCHMARK_COUNT)
                 .build()
         )
