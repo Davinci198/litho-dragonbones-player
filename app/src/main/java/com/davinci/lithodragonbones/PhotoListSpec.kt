@@ -33,9 +33,7 @@ object PhotoListSpec {
                 i,
                 DragonBonesMount.create(context)
                     // no model files bundled → renderer shows a plain GPU surface
-                    .skeletonPath("")
-                    .textureJsonPath("")
-                    .textureImagePath("")
+                    .armatureName(DragonBonesView.DEFAULT_ANIMATION)
                     .build()
             )
         }
