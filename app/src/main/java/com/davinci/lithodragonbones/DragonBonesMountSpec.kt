@@ -3,6 +3,7 @@ package com.davinci.lithodragonbones
 import android.content.Context
 import com.dragonbones.DragonBonesView
 import com.dragonbones.JniBridge
+import com.facebook.litho.ComponentContext
 import com.facebook.litho.annotations.MountSpec
 import com.facebook.litho.annotations.OnCreateMountContent
 import com.facebook.litho.annotations.OnMount
@@ -14,11 +15,14 @@ import com.facebook.litho.annotations.Prop
  *
  * Mount content is the real DragonBones GLSurfaceView (com.dragonbones.
  * DragonBonesView), which IS a View subclass (required by Litho's @MountSpec).
- * Mounting many of these in a Litho Recycler means the native engine draws
- * every armature on the GL thread while Litho does all layout + view recycling
- * on background threads.
  *
- * All methods are @JvmStatic so KAPT's ComponentsProcessor generates the static
+ * Litho signature notes:
+ *  - @OnCreateMountContent takes android.content.Context.
+ *  - @OnMount / @OnUnmount take ComponentContext (NOT Context) as first param.
+ *    Using Context here makes Litho 0.48's processor generate invalid Java
+ *    ("cannot find symbol context"), so we must pass ComponentContext.
+ *
+ * All methods are @JvmStatic so ComponentsProcessor generates the static
  * "componentBuilder.create(context)" entry points correctly.
  */
 @MountSpec
@@ -37,7 +41,7 @@ object DragonBonesMountSpec {
 
     @JvmStatic
     @OnMount
-    fun onMount(context: Context, view: DragonBonesView, @Prop armatureName: String) {
+    fun onMount(c: ComponentContext, view: DragonBonesView, @Prop armatureName: String) {
         // No bundled model files → the surface still renders a plain GPU scene.
         try {
             view.fadeInAnimation(armatureName, 0, 0, 1f)
@@ -47,7 +51,7 @@ object DragonBonesMountSpec {
 
     @JvmStatic
     @OnUnmount
-    fun onUnmount(context: Context, view: DragonBonesView) {
+    fun onUnmount(c: ComponentContext, view: DragonBonesView) {
         // Release native surface / EGL resources.
         try {
             view.destroy()
