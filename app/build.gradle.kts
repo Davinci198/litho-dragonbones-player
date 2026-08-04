@@ -8,6 +8,10 @@ android {
     namespace = "com.davinci.lithodragonbones"
     compileSdk = 34
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     defaultConfig {
         applicationId = "com.davinci.lithodragonbones"
         minSdk = 26
