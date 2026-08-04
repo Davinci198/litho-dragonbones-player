@@ -32,6 +32,32 @@ jobs:
           sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
           echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> $GITHUB_ENV
 
+      # Litho's litho-processor jar ships its META-INF/services/javax.annotation.processing.Processor
+      # as comment-only, so neither KAPT nor javac discovers it via ServiceLoader.
+      # Force-discover it by patching the class name into the service file inside the
+      # Gradle dependency cache before KAPT runs.
+      - name: Patch Litho processor ServiceLoader registration
+        run: |
+          ./gradlew :app:dependencies --configuration kaptDebugKotlinCompilerPluginClasspath --no-daemon --console=plain >/dev/null 2>&1 || true
+          PROC_JAR=$(find "$HOME/.gradle/caches" -name 'litho-processor-0.48.0.jar' 2>/dev/null | grep -Ev '/transforms/' | head -1)
+          echo "processor jar: $PROC_JAR"
+          if [ -f "$PROC_JAR" ]; then
+            SERVICE_CLASS="com.facebook.litho.specmodels.processor.ComponentsProcessor"
+            if ! unzip -p "$PROC_JAR" META-INF/services/javax.annotation.processing.Processor 2>/dev/null | grep -qF "$SERVICE_CLASS"; then
+              TMP=$(mktemp -d)
+              cd "$TMP"
+              unzip -oq "$PROC_JAR"
+              printf "%s\n" "$SERVICE_CLASS" >> META-INF/services/javax.annotation.processing.Processor
+              zip -qr "$PROC_JAR" .
+              rm -rf "$TMP"
+              echo "Patched $PROC_JAR with $SERVICE_CLASS"
+            else
+              echo "Already registered."
+            fi
+          else
+            echo "WARN: litho-processor jar not found; continuing (may fail in KAPT)."
+          fi
+
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --stacktrace --no-daemon
         env:

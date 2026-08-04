@@ -1,7 +1,7 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
-    id("com.google.devtools.ksp")
+    id("org.jetbrains.kotlin.kapt")
 }
 
 android {
@@ -54,13 +54,18 @@ dependencies {
     implementation("com.facebook.litho:litho-core:0.48.0")
     implementation("com.facebook.litho:litho-widget:0.48.0")
     implementation("com.facebook.soloader:soloader:0.10.5")
-    // Litho codegen (sections / layout specs) via KSP
-    ksp("com.facebook.litho:litho-processor:0.48.0")
+    // Litho codegen (sections / layout specs) via KAPT annotation processing
+    kapt("com.facebook.litho:litho-processor:0.48.0")
 
     // --- DragonBones prebuilt AAR (kept in app/libs/) : GPU native renders ---
     implementation(files("libs/dragonbones-release.aar"))
 }
 
-ksp {
-    arg("litho.useKsp", "true")
+kapt {
+    correctErrorTypes = true
+    // Force Litho's ComponentsProcessor even though its jar ships without a
+    // ServiceLoader registration (the META-INF/services file is comment-only).
+    arguments {
+        arg("litho.useKsp", "false")
+    }
 }
