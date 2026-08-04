@@ -54,8 +54,18 @@ dependencies {
     implementation("com.facebook.litho:litho-core:0.48.0")
     implementation("com.facebook.litho:litho-widget:0.48.0")
     implementation("com.facebook.soloader:soloader:0.10.5")
-    // Litho codegen (sections / layout specs) via KAPT annotation processing
-    kapt("com.facebook.litho:litho-processor:0.48.0")
+    // Litho codegen (sections / layout specs) via KAPT.
+    // litho-processor is pre-patched with its ComponentsProcessor registered in
+    // META-INF/services so KAPT discovers it (the upstream jar ships that file
+    // as comment-only). Uses ServiceLoader discovery instead of KSP (Litho
+    // has no KSP provider) — see app/libs/litho-processor-patched.jar.
+    kapt(files("libs/litho-processor-patched.jar"))
+    // litho-processor's own transitive deps, pulled onto the KAPT processor path.
+    kapt("com.facebook.litho:litho-annotations:0.48.0")
+    kapt("com.squareup:javapoet:1.13.0")
+    kapt("com.google.guava:guava:27.0.1-android")
+    kapt("com.google.code.findbugs:jsr305:3.0.1")
+    kapt("androidx.annotation:annotation:1.0.0")
 
     // --- DragonBones prebuilt AAR (kept in app/libs/) : GPU native renders ---
     implementation(files("libs/dragonbones-release.aar"))
