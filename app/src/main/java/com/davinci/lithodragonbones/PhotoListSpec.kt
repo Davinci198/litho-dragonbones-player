@@ -34,7 +34,7 @@ object PhotoListSpec {
                 DragonBonesMount.create(context)
                     // DragonBoy armature from app bundles assets
                     .armatureName("walk")
-                    .heightDip(600)
+                    .heightDip(600f)
                     .build()
             )
         }
