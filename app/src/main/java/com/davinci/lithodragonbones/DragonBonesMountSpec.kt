@@ -1,10 +1,10 @@
 package com.davinci.lithodragonbones
 
+import android.app.Activity
 import android.content.Context
 import android.util.Log
 import android.view.MotionEvent
 import android.view.View
-import android.view.FrameLayout
 import android.view.ViewGroup
 import com.dragonbones.DragonBonesModel
 import com.dragonbones.DragonBonesView
@@ -27,84 +27,47 @@ private const val TAG = "DragonBones"
  * armature files live in app assets and are spilled to the app cache so the
  * native engine (which reads real file paths) can load them.
  *
- * Litho signature notes (verified via javap against the AAR):
- *  - @OnCreateMountContent takes android.content.Context.
- *  - @OnMount / @OnUnmount take ComponentContext (NOT Context) as their first
- *    param. Using Content here makes Litho 0.48's processor generate invalid
- *    Java ("cannot find symbol context"), so we pass ComponentContext.
- *  - com.dragonbones.DragonBonesView.loadModel(DragonBonesModel, Function0)
- *  - com.dragonbones.DragonBonesView.fadeInAnimation(String, int, int, float)
- *  - com.dragonbones.DragonBonesView.onResume() / onPause() / destroy()
+ * Fire: a FireParticleView is added as a full-screen overlay on the Activity's
+ * decorView so the flame can burst anywhere on screen without touching the
+ * GL-surface mount content (which Litho wants to stay a plain View).
  *
- * All methods are @JvmStatic so ComponentsProcessor generates the static
- * "componentBuilder.create(context)" entry points correctly.
+ * NB: DragonBonesView is single-instance — only ONE frame is ever mounted
+ * (BENCHMARK_COUNT=1), so only one overlay exists.
  */
 @MountSpec
 object DragonBonesMountSpec {
 
     @JvmStatic
     @OnCreateMountContent
-    fun createMountContent(context: Context): FrameLayout {
+    fun createMountContent(context: Context): DragonBonesView {
         Log.d(TAG, "createMountContent")
         try {
             JniBridge.init()
         } catch (e: Exception) {
             Log.e(TAG, "JniBridge init fail", e)
         }
-
-        // Mount container: a plain FrameLayout holding (top) a fire-overlay and
-        // (bottom) the GL surface. NB: DragonBonesView is single-instance — only
-        // ONE frame is ever mounted (BENCHMARK_COUNT=1), so we are golden here.
-        val container = FrameLayout(context)
-        container.layoutParams = ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            600
-        )
-
-        // (bottom) GL surface
-        val dbView = DragonBonesView(context).apply {
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
+        return DragonBonesView(context).apply {
+            // Give the GL surface an explicit size so Litho doesn't measure it 0.
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                600
             )
         }
-        container.addView(dbView)
-
-        // (top) fire overlay
-        val fireView = FireParticleView(context).apply {
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
-        }
-        container.addView(fireView, FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.MATCH_PARENT
-        ))
-
-        container.setTag(R.id.dragon_view_tag, dbView)
-        container.setTag(R.id.fire_view_tag, fireView)
-        return container
     }
 
     @JvmStatic
     @OnMount
-    fun onMount(c: ComponentContext, container: FrameLayout, @Prop armatureName: String) {
-        Log.d(TAG, "onMount container=$container armature=$armatureName")
+    fun onMount(c: ComponentContext, view: DragonBonesView, @Prop armatureName: String) {
+        Log.d(TAG, "onMount view=$view armature=$armatureName")
 
-        // Pull the children we stashed during createMountContent.
-        val view = container.getTag(R.id.dragon_view_tag) as? DragonBonesView
-        val fireView = container.getTag(R.id.fire_view_tag) as? FireParticleView
-        if (view == null) {
-            Log.e(TAG, "dragon view tag missing — cannot proceed")
-            return
-        }
+        // One fire overlay for the whole window (singleton, since GL surface is single-instance).
+        val fireView = attachFireOverlayToWindow(view)
 
-        // Real-fire burst from the dragon's mouth on tap.
+        // Real-fire burst + attack pose on tap anywhere on the dragon.
         view.setOnTouchListener { _, e ->
             if (e.action == MotionEvent.ACTION_DOWN) {
-                view.fadeInAnimation("attack", 0, 0, 1f)  // swap to attack pose
-                fireView?.burst(e.x, e.y)
+                view.fadeInAnimation("attack", 0, 0, 1f)     // dragon bares its teeth
+                fireView?.burst(e.x, e.y)                    // REAL fire from the pose
                 view.postDelayed({ view.fadeInAnimation("walk", 0, 0, 1f) }, 800)
             }
             true
@@ -143,24 +106,44 @@ object DragonBonesMountSpec {
 
     @JvmStatic
     @OnUnmount
-    fun onUnmount(c: ComponentContext, container: FrameLayout) {
+    fun onUnmount(c: ComponentContext, view: DragonBonesView) {
         Log.d(TAG, "onUnmount")
-        container.clearAnimation()
-        container.removeCallbacksAndMessages(null)
-        val view = container.getTag(R.id.dragon_view_tag) as? DragonBonesView
-        if (view != null) {
-            try {
-                view.onPause()
-            } catch (e: Exception) {
-                Log.e(TAG, "onPause failed", e)
-            }
-            try {
-                view.destroy()
-            } catch (e: Exception) {
-                Log.e(TAG, "destroy failed", e)
-            }
+        // Don't detach the shared fire overlay — it may outlive this frame.
+        try {
+            view.onPause()
+        } catch (e: Exception) {
+            Log.e(TAG, "onPause failed", e)
         }
-        container.removeAllViews()
+        try {
+            view.destroy()
+        } catch (e: Exception) {
+            Log.e(TAG, "destroy failed", e)
+        }
+    }
+
+    /** Add/return a full-screen FireParticleView on the window decor. */
+    private fun attachFireOverlayToWindow(view: View): FireParticleView? {
+        val ctx = view.context
+        if (ctx !is Activity) {
+            Log.w(TAG, "context is not an Activity — skipping fire overlay")
+            return null
+        }
+        val decor = ctx.window.decorView as? ViewGroup ?: return null
+
+        // Already attached from a previous mount -> reuse it.
+        decor.findViewWithTag(OVERLAY_TAG)?.let { return it as? FireParticleView }
+
+        val fireView = FireParticleView(ctx).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            isClickable = false
+            isFocusable = false
+        }
+        fireView.setTag(OVERLAY_TAG)
+        decor.addView(fireView)
+        return fireView
     }
 
     /** Pace the dragon left↔right across the full canvas using view translation. */
@@ -169,7 +152,6 @@ object DragonBonesMountSpec {
             .translationX(500f)
             .setDuration(1800)
             .setStartDelay(600)
-            // bounce back
         walk.withEndAction {
             view.animate()
                 .translationX(0f)
@@ -177,6 +159,10 @@ object DragonBonesMountSpec {
                 .start()
         }
         walk.start()
+    }
+
+    private companion object {
+        const val OVERLAY_TAG = "litho_db_fire_overlay"
     }
 
     /** Copy an asset into the app cache dir and return the resulting File. */
