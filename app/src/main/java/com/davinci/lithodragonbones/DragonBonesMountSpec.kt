@@ -131,7 +131,10 @@ object DragonBonesMountSpec {
         val decor = ctx.window.decorView as? ViewGroup ?: return null
 
         // Already attached from a previous mount -> reuse it.
-        decor.findViewWithTag(OVERLAY_TAG)?.let { return it as? FireParticleView }
+        val existing = decor.findViewWithTag<FireParticleView>(OVERLAY_TAG)
+        if (existing != null) {
+            return existing
+        }
 
         val fireView = FireParticleView(ctx).apply {
             layoutParams = ViewGroup.LayoutParams(
@@ -161,9 +164,7 @@ object DragonBonesMountSpec {
         walk.start()
     }
 
-    private companion object {
-        const val OVERLAY_TAG = "litho_db_fire_overlay"
-    }
+    private const val OVERLAY_TAG = "litho_db_fire_overlay"
 
     /** Copy an asset into the app cache dir and return the resulting File. */
     private fun spillAsset(context: Context, name: String): File {
