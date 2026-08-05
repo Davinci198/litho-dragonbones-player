@@ -85,6 +85,10 @@ object DragonBonesMountSpec {
                 DragonBonesModel(skeleton.absolutePath, texJson.absolutePath, texPng.absolutePath)
             ) {
                 Log.d(TAG, "loadModel callback (armature ready)")
+                // Log the actual animation list so we don't call a name that doesn't exist.
+                view.getAnimationNames { names ->
+                    Log.d(TAG, "available animations: $names")
+                }
                 val anim = armatureName.ifEmpty { "walk" }
                 try {
                     view.fadeInAnimation(anim, 0, 0, 1f)
