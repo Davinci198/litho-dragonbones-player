@@ -66,7 +66,9 @@ object DragonBonesMountSpec {
         // Real-fire burst + attack pose on tap anywhere on the dragon.
         view.setOnTouchListener { _, e ->
             if (e.action == MotionEvent.ACTION_DOWN) {
-                view.fadeInAnimation("attack", 0, 0, 1f)     // dragon bares its teeth
+                // The sample armature has [fall, jump, stand, walk] — "jump" is the
+                // most attack-like pose on tap.
+                view.fadeInAnimation("jump", 0, 0, 1f)
                 fireView?.burst(e.x, e.y)                    // REAL fire from the pose
                 view.postDelayed({ view.fadeInAnimation("walk", 0, 0, 1f) }, 800)
             }
